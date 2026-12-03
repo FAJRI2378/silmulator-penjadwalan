@@ -15,3 +15,14 @@ Pengukuran memori menggunakan `tracemalloc`, sehingga menunjukkan puncak alokasi
 3. Jalankan perintah berikut:
    ```bash
    python src/simulator.py
+
+   Ringkasan Singkatan & Metrik
+at (Arrival Time): Waktu proses tiba di ready queue.
+
+bt (Burst Time): Total durasi eksekusi CPU yang dibutuhkan proses.
+
+ct (Completion Time): Waktu saat proses selesai dieksekusi seluruhnya.
+
+tat (Turnaround Time): Total waktu sejak proses tiba hingga selesai (CT - AT).
+
+wt (Waiting Time): Total waktu proses menunggu di antrean (TAT - BT).

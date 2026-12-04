@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulator Penjadwalan CPU — Preemptive & Non-Preemptive</title>
+    <style>
+        :root {
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --text: #0f172a;
+            --muted: #475569;
+            --border: #e2e8f0;
+            --np-color: #0d9488;
+            --np-bg: #f0fdfa;
+            --np-border: #99f6e4;
+            --p-color: #7c3aed;
+            --p-bg: #f5f3ff;
+            --p-border: #ddd6fe;
+            --danger: #ef4444;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            padding: 2rem 1rem;
+        }
+
+        .container {
+            max-width: 1020px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        header h1 {
+            font-size: 1.9rem;
+            color: var(--text);
+            margin-bottom: 0.4rem;
+        }
+
+        header p {
+            color: var(--muted);
+            max-width: 720px;
+            margin: 0 auto;
+        }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+        }
+
+        .card h2 {
+            font-size: 1.25rem;
+            margin-bottom: 0.75rem;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            flex-wrap: wrap;
+        }
+
+        /* Badge Kategori */
+        .badge {
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 0.2rem 0.6rem;
+            border-radius: 999px;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+
+        .badge-np {
+            background: var(--np-bg);
+            color: var(--np-color);
+            border: 1px solid var(--np-border);
+        }
+
+        .badge-p {
+            background: var(--p-bg);
+            color: var(--p-color);
+            border: 1px solid var(--p-border);
+        }
+
+        /* Perbandingan Konsep Preemptive vs Non-Preemptive */
+        .concept-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1rem;
+            margin-top: 0.75rem;
+        }
+
+        .concept-box {
+            border-radius: 10px;
+            padding: 1.15rem;
+            font-size: 0.92rem;
+        }
+
+        .concept-box.np {
+            background: var(--np-bg);
+            border: 1px solid var(--np-border);
+        }
+
+        .concept-box.p {
+            background: var(--p-bg);
+            border: 1px solid var(--p-border);
+        }
+
+        .concept-box h3 {
+            font-size: 1.05rem;
+            margin-bottom: 0.45rem;
+        }
+
+        .concept-box.np h3 { color: var(--np-color); }
+        .concept-box.p h3 { color: var(--p-color); }
+
+        .concept-box ul {
+            margin-left: 1.2rem;
+            margin-top: 0.5rem;
+        }
+
+        .concept-box li {
+            margin-bottom: 0.25rem;
+        }
+
+        /* Grid Penjelasan Rumus */
+        .glossary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 0.85rem;
+            margin-top: 0.75rem;
+        }
+
+        .glossary-item {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.85rem;
+            font-size: 0.87rem;
+        }
+
+        .glossary-item strong {
+            display: block;
+            color: var(--primary);
+            margin-bottom: 0.25rem;
+        }
+
+        .formula {
+            display: inline-block;
+            margin-top: 0.35rem;
+            padding: 0.15rem 0.45rem;
+            background: #e2e8f0;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 0.82rem;
+        }
+
+        /* Form & Input */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 0.75rem;
+        }
+
+        th, td {
+            border: 1px solid var(--border);
+            padding: 0.65rem 0.85rem;
+            text-align: center;
+        }
+
+        th {
+            background-color: #f1f5f9;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        input[type="number"] {
+            width: 100%;
+            max-width: 110px;
+            padding: 0.45rem 0.6rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            text-align: center;
+            font-size: 0.95rem;
+        }
+
+        input[type="number"]:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .form-controls {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            margin-top: 1.25rem;
+        }
+
+        .quantum-box {
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            font-weight: 500;
+        }
+
+        .btn {
+            padding: 0.6rem 1.15rem;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.92rem;
+            transition: background 0.15s;
+        }
+
+        .btn-primary { background: var(--primary); color: #fff; }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-secondary { background: #e2e8f0; color: var(--text); }
+        .btn-secondary:hover { background: #cbd5e1; }
+        .btn-danger {
+            background: #fee2e2;
+            color: var(--danger);
+            padding: 0.35rem 0.7rem;
+            font-size: 0.82rem;
+        }
+        .btn-danger:hover { background: #fecaca; }
+
+        /* Pembatas Bagian Hasil */
+        .section-divider {
+            margin: 2.2rem 0 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid var(--border);
+            font-size: 1.35rem;
+            font-weight: 700;
+        }
+
+        .section-divider.np { color: var(--np-color); border-color: var(--np-border); }
+        .section-divider.p { color: var(--p-color); border-color: var(--p-border); }
+
+        /* Kotak Penjelasan Algoritma */
+        .algo-desc {
+            padding: 0.9rem 1.1rem;
+            border-radius: 0 8px 8px 0;
+            margin-bottom: 1rem;
+            font-size: 0.93rem;
+            color: #1e293b;
+        }
+
+        .algo-desc.np {
+            background: var(--np-bg);
+            border-left: 4px solid var(--np-color);
+        }
+
+        .algo-desc.p {
+            background: var(--p-bg);
+            border-left: 4px solid var(--p-color);
+        }
+
+        .algo-desc ul {
+            margin-left: 1.25rem;
+            margin-top: 0.35rem;
+        }
+
+        .summary-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1.5rem;
+            margin-top: 1rem;
+            padding: 0.85rem 1rem;
+            background: #f1f5f9;
+            border-radius: 8px;
+            font-weight: 600;
+            font-size: 0.92rem;
+        }
+
+        .summary-bar span { color: var(--primary); }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <h1>Simulator Penjadwalan CPU</h1>
+        <p>Perbandingan interaktif algoritma penjadwalan <strong>Non-Preemptive</strong> dan <strong>Preemptive</strong> pada Sistem Operasi.</p>
+    </header>
+
+    <!-- Penjelasan Konsep Preemptive vs Non-Preemptive -->
+    <section class="card">
+        <h2>Konsep Dasar: Non-Preemptive vs. Preemptive</h2>
+        <p style="color: var(--muted); font-size: 0.92rem;">Dalam manajemen proses sistem operasi, penjadwalan CPU dibagi menjadi dua mekanisme utama berdasarkan apakah proses yang sedang berjalan dapat dihentikan di tengah eksekusi:</p>
+        
+        <div class="concept-grid">
+            <div class="concept-box np">
+                <h3>1. Penjadwalan Non-Preemptive</h3>
+                <p>Begitu CPU dialokasikan ke suatu proses, proses tersebut akan memegang kendali CPU <strong>hingga selesai (terminated)</strong> atau melepaskannya sendiri karena menunggu operasi I/O.</p>
+                <ul>
+                    <li><strong>Tidak ada interupsi paksa</strong> meskipun datang proses baru dengan waktu kerja lebih singkat atau prioritas lebih tinggi.</li>
+                    <li><strong>Kelebihan:</strong> <em>Overhead</em> rendah karena jarang terjadi perpindahan konteks (<em>context switch</em>).</li>
+                    <li><strong>Kekurangan:</strong> Kurang responsif untuk sistem interaktif (<em>real-time / time-sharing</em>).</li>
+                    <li><strong>Algoritma:</strong> FCFS, SJF (Non-Preemptive), Priority (Non-Preemptive).</li>
+                </ul>
+            </div>
+
+            <div class="concept-box p">
+                <h3>2. Penjadwalan Preemptive</h3>
+                <p>Sistem operasi dapat <strong>menghentikan sementara (interupsi)</strong> proses yang sedang dieksekusi dan mengembalikannya ke <em>ready queue</em> apabila kondisi penjadwalan terpenuhi.</p>
+                <ul>
+                    <li><strong>Interupsi terjadi saat:</strong> Ada proses baru tiba dengan sisa waktu lebih kecil / prioritas lebih tinggi, atau jatah <em>Time Quantum</em> habis.</li>
+                    <li><strong>Kelebihan:</strong> Waktu respons cepat dan mencegah satu proses memonopoli CPU terlalu lama.</li>
+                    <li><strong>Kekurangan:</strong> Membutuhkan koordinasi memori dan <em>context switching</em> lebih sering.</li>
+                    <li><strong>Algoritma:</strong> SRTF / SJF (Preemptive), Priority (Preemptive), Round Robin.</li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- Bagian Penjelasan Istilah & Rumus -->
+    <section class="card">
+        <h2>Panduan Parameter & Rumus Perhitungan</h2>
+        <div class="glossary-grid">
+            <div class="glossary-item">
+                <strong>AT (Arrival Time)</strong>
+                Waktu ketika proses tiba di antrean (<em>ready queue</em>).
+            </div>
+            <div class="glossary-item">
+                <strong>BT (Burst Time)</strong>
+                Total durasi waktu CPU yang dibutuhkan proses hingga selesai.
+            </div>
+            <div class="glossary-item">
+                <strong>Priority</strong>
+                Tingkat kepentingan proses (<strong>angka lebih kecil = prioritas lebih tinggi</strong>, misal 1 tertinggi).
+            </div>
+            <div class="glossary-item">
+                <strong>CT (Completion Time)</strong>
+                Titik waktu ketika proses benar-benar selesai dieksekusi.
+            </div>
+            <div class="glossary-item">
+                <strong>TAT (Turnaround Time)</strong>
+                Total waktu proses di sistem sejak tiba hingga selesai.
+                <span class="formula">TAT = CT - AT</span>
+            </div>
+            <div class="glossary-item">
+                <strong>WT (Waiting Time)</strong>
+                Total waktu proses menunggu di antrean.
+                <span class="formula">WT = TAT - BT</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Bagian Form Input -->
+    <section class="card">
+        <h2>Input Data Proses</h2>
+        <form method="POST" id="simForm">
+            <table id="processTable">
+                <thead>
+                    <tr>
+                        <th>ID Proses</th>
+                        <th>Arrival Time (AT)</th>
+                        <th>Burst Time (BT)</th>
+                        <th>Priority (1 = Tertinggi)</th>
+                        <th>Aksi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for p in proses_input %}
+                    <tr>
+                        <td class="proc-id"><strong>{{ p.id }}</strong></td>
+                        <td><input type="number" name="at" min="0" value="{{ p.at }}" required></td>
+                        <td><input type="number" name="bt" min="1" value="{{ p.bt }}" required></td>
+                        <td><input type="number" name="priority" min="1" value="{{ p.priority }}" required></td>
+                        <td><button type="button" class="btn btn-danger" onclick="hapusBaris(this)">Hapus</button></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <div class="form-controls">
+                <button type="button" class="btn btn-secondary" onclick="tambahBaris()">+ Tambah Proses</button>
+                
+                <div class="quantum-box">
+                    <label for="quantum">Time Quantum (Round Robin):</label>
+                    <input type="number" id="quantum" name="quantum" min="1" value="{{ quantum }}" required>
+                </div>
+
+                <button type="submit" class="btn btn-primary">Jalankan Simulasi</button>
+            </div>
+        </form>
+    </section>
+
+    {% if hasil %}
+    <!-- =====================================================
+         BAGIAN A: HASIL NON-PREEMPTIVE
+         ===================================================== -->
+    <h2 class="section-divider np">A. Hasil Simulasi Algoritma Non-Preemptive</h2>
+
+    <!-- 1. FCFS -->
+    <section class="card">
+        <h2>1. First-Come First-Served (FCFS) <span class="badge badge-np">Non-Preemptive</span></h2>
+        <div class="algo-desc np">
+            <strong>Cara Kerja:</strong> Proses dieksekusi sesuai urutan kedatangan (<em>Arrival Time</em>) paling awal (FIFO). Tidak ada interupsi di tengah eksekusi.
+            <ul>
+                <li><strong>Dampak:</strong> Jika proses pertama memiliki <em>Burst Time</em> besar, proses-proses singkat di belakangnya harus menunggu lama (<em>Convoy Effect</em>).</li>
+            </ul>
+        </div>
+        <table>
+            <thead>
+                <tr><th>ID</th><th>AT</th><th>BT</th><th>Priority</th><th>CT</th><th>TAT</th><th>WT</th></tr>
+            </thead>
+            <tbody>
+                {% for p in hasil.fcfs.data %}
+                <tr>
+                    <td><strong>{{ p.id }}</strong></td><td>{{ p.at }}</td><td>{{ p.bt }}</td><td>{{ p.priority }}</td>
+                    <td>{{ p.ct }}</td><td>{{ p.tat }}</td><td>{{ p.wt }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <div class="summary-bar">
+            <div>Rata-rata TAT: <span>{{ hasil.fcfs.avg_tat }}</span></div>
+            <div>Rata-rata WT: <span>{{ hasil.fcfs.avg_wt }}</span></div>
+            <div>Puncak Memori: <span>{{ hasil.fcfs.mem_byte }} B ({{ hasil.fcfs.mem_kib }} KiB)</span></div>
+        </div>
+    </section>
+
+    <!-- 2. SJF Non-Preemptive -->
+    <section class="card">
+        <h2>2. Shortest Job First (SJF) <span class="badge badge-np">Non-Preemptive</span></h2>
+        <div class="algo-desc np">
+            <strong>Cara Kerja:</strong> Saat CPU kosong, penjadwal memilih proses dengan <em>Burst Time</em> terpendek di antara proses yang sudah tiba. Proses yang sudah berjalan tidak akan dihentikan meski tiba proses baru yang lebih singkat.
+            <ul>
+                <li><strong>Dampak:</strong> Mengurangi rata-rata <em>Waiting Time</em> dibanding FCFS, namun berisiko menyebabkan <em>Starvation</em> bagi proses berdurasi panjang.</li>
+            </ul>
+        </div>
+        <table>
+            <thead>
+                <tr><th>ID</th><th>AT</th><th>BT</th><th>Priority</th><th>CT</th><th>TAT</th><th>WT</th></tr>
+            </thead>
+            <tbody>
+                {% for p in hasil.sjf.data %}
+                <tr>
+                    <td><strong>{{ p.id }}</strong></td><td>{{ p.at }}</td><td>{{ p.bt }}</td><td>{{ p.priority }}</td>
+                    <td>{{ p.ct }}</td><td>{{ p.tat }}</td><td>{{ p.wt }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <div class="summary-bar">
+            <div>Rata-rata TAT: <span>{{ hasil.sjf.avg_tat }}</span></div>
+            <div>Rata-rata WT: <span>{{ hasil.sjf.avg_wt }}</span></div>
+            <div>Puncak Memori: <span>{{ hasil.sjf.mem_byte }} B ({{ hasil.sjf.mem_kib }} KiB)</span></div>
+        </div>
+    </section>
+
+    <!-- 3. Priority Non-Preemptive -->
+    <section class="card">
+        <h2>3. Priority Scheduling <span class="badge badge-np">Non-Preemptive</span></h2>
+        <div class="algo-desc np">
+            <strong>Cara Kerja:</strong> Saat CPU kosong, penjadwal memilih proses dengan nilai prioritas tertinggi (angka terkecil) yang sudah tiba, lalu menjalankannya hingga tuntas tanpa interupsi.
+            <ul>
+                <li><strong>Dampak:</strong> Proses penting yang baru datang tetap harus menunggu hingga proses yang sedang berjalan selesai.</li>
+            </ul>
+        </div>
+        <table>
+            <thead>
+                <tr><th>ID</th><th>AT</th><th>BT</th><th>Priority</th><th>CT</th><th>TAT</th><th>WT</th></tr>
+            </thead>
+            <tbody>
+                {% for p in hasil.priority_np.data %}
+                <tr>
+                    <td><strong>{{ p.id }}</strong></td><td>{{ p.at }}</td><td>{{ p.bt }}</td><td>{{ p.priority }}</td>
+                    <td>{{ p.ct }}</td><td>{{ p.tat }}</td><td>{{ p.wt }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <div class="summary-bar">
+            <div>Rata-rata TAT: <span>{{ hasil.priority_np.avg_tat }}</span></div>
+            <div>Rata-rata WT: <span>{{ hasil.priority_np.avg_wt }}</span></div>
+            <div>Puncak Memori: <span>{{ hasil.priority_np.mem_byte }} B ({{ hasil.priority_np.mem_kib }} KiB)</span></div>
+        </div>
+    </section>
+
+    <!-- =====================================================
+         BAGIAN B: HASIL PREEMPTIVE
+         ===================================================== -->
+    <h2 class="section-divider p">B. Hasil Simulasi Algoritma Preemptive</h2>
+
+    <!-- 4. SRTF / SJF Preemptive -->
+    <section class="card">
+        <h2>4. Shortest Remaining Time First / SJF <span class="badge badge-p">Preemptive</span></h2>
+        <div class="algo-desc p">
+            <strong>Cara Kerja:</strong> Versi <em>preemptive</em> dari SJF. Setiap satuan waktu, CPU memeriksa apakah ada proses baru yang tiba dengan <em>Burst Time</em> lebih kecil daripada <strong>sisa waktu (remaining time)</strong> proses yang sedang berjalan. Jika ada, proses berjalan langsung dihentikan sementara dan digantikan proses baru tersebut.
+            <ul>
+                <li><strong>Dampak:</strong> Menghasilkan rata-rata <em>Waiting Time</em> paling optimal secara teoritis.</li>
+            </ul>
+        </div>
+        <table>
+            <thead>
+                <tr><th>ID</th><th>AT</th><th>BT</th><th>Priority</th><th>CT</th><th>TAT</th><th>WT</th></tr>
+            </thead>
+            <tbody>
+                {% for p in hasil.srtf.data %}
+                <tr>
+                    <td><strong>{{ p.id }}</strong></td><td>{{ p.at }}</td><td>{{ p.bt }}</td><td>{{ p.priority }}</td>
+                    <td>{{ p.ct }}</td><td>{{ p.tat }}</td><td>{{ p.wt }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <div class="summary-bar">
+            <div>Rata-rata TAT: <span>{{ hasil.srtf.avg_tat }}</span></div>
+            <div>Rata-rata WT: <span>{{ hasil.srtf.avg_wt }}</span></div>
+            <div>Puncak Memori: <span>{{ hasil.srtf.mem_byte }} B ({{ hasil.srtf.mem_kib }} KiB)</span></div>
+        </div>
+    </section>
+
+    <!-- 5. Priority Preemptive -->
+    <section class="card">
+        <h2>5. Priority Scheduling <span class="badge badge-p">Preemptive</span></h2>
+        <div class="algo-desc p">
+            <strong>Cara Kerja:</strong> Versi <em>preemptive</em> dari Priority Scheduling. Jika tiba proses baru dengan prioritas lebih tinggi (angka lebih kecil) dibanding proses yang sedang memakai CPU, eksekusi saat ini segera diinterupsi untuk mendahulukan proses berprioritas tinggi tersebut.
+            <ul>
+                <li><strong>Dampak:</strong> Sangat responsif untuk tugas darurat/kritis, tetapi proses berprioritas rendah rawan mengalami <em>Starvation</em>.</li>
+            </ul>
+        </div>
+        <table>
+            <thead>
+                <tr><th>ID</th><th>AT</th><th>BT</th><th>Priority</th><th>CT</th><th>TAT</th><th>WT</th></tr>
+            </thead>
+            <tbody>
+                {% for p in hasil.priority_p.data %}
+                <tr>
+                    <td><strong>{{ p.id }}</strong></td><td>{{ p.at }}</td><td>{{ p.bt }}</td><td>{{ p.priority }}</td>
+                    <td>{{ p.ct }}</td><td>{{ p.tat }}</td><td>{{ p.wt }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <div class="summary-bar">
+            <div>Rata-rata TAT: <span>{{ hasil.priority_p.avg_tat }}</span></div>
+            <div>Rata-rata WT: <span>{{ hasil.priority_p.avg_wt }}</span></div>
+            <div>Puncak Memori: <span>{{ hasil.priority_p.mem_byte }} B ({{ hasil.priority_p.mem_kib }} KiB)</span></div>
+        </div>
+    </section>
+
+    <!-- 6. Round Robin -->
+    <section class="card">
+        <h2>6. Round Robin (Quantum = {{ hasil.rr.quantum }}) <span class="badge badge-p">Preemptive</span></h2>
+        <div class="algo-desc p">
+            <strong>Cara Kerja:</strong> Setiap proses mendapat jatah waktu maksimal sebesar <strong>Time Quantum ({{ hasil.rr.quantum }})</strong> secara bergiliran. Jika belum selesai saat quantum habis, proses diinterupsi dan dikembalikan ke ekor antrean.
+            <ul>
+                <li><strong>Dampak:</strong> Pembagian waktu CPU paling adil untuk banyak proses sekaligus tanpa <em>starvation</em>.</li>
+            </ul>
+        </div>
+        <table>
+            <thead>
+                <tr><th>ID</th><th>AT</th><th>BT</th><th>Priority</th><th>CT</th><th>TAT</th><th>WT</th></tr>
+            </thead>
+            <tbody>
+                {% for p in hasil.rr.data %}
+                <tr>
+                    <td><strong>{{ p.id }}</strong></td><td>{{ p.at }}</td><td>{{ p.bt }}</td><td>{{ p.priority }}</td>
+                    <td>{{ p.ct }}</td><td>{{ p.tat }}</td><td>{{ p.wt }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <div class="summary-bar">
+            <div>Rata-rata TAT: <span>{{ hasil.rr.avg_tat }}</span></div>
+            <div>Rata-rata WT: <span>{{ hasil.rr.avg_wt }}</span></div>
+            <div>Puncak Memori: <span>{{ hasil.rr.mem_byte }} B ({{ hasil.rr.mem_kib }} KiB)</span></div>
+        </div>
+    </section>
+
+    <!-- Ringkasan Perbandingan -->
+    <section class="card">
+        <h2>Ringkasan Perbandingan Performa Semua Algoritma</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Algoritma</th>
+                    <th>Tipe Penjadwalan</th>
+                    <th>Rata-rata TAT</th>
+                    <th>Rata-rata WT</th>
+                    <th>Penggunaan Memori</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>FCFS</strong></td>
+                    <td><span class="badge badge-np">Non-Preemptive</span></td>
+                    <td>{{ hasil.fcfs.avg_tat }}</td>
+                    <td>{{ hasil.fcfs.avg_wt }}</td>
+                    <td>{{ hasil.fcfs.mem_byte }} B</td>
+                </tr>
+                <tr>
+                    <td><strong>SJF</strong></td>
+                    <td><span class="badge badge-np">Non-Preemptive</span></td>
+                    <td>{{ hasil.sjf.avg_tat }}</td>
+                    <td>{{ hasil.sjf.avg_wt }}</td>
+                    <td>{{ hasil.sjf.mem_byte }} B</td>
+                </tr>
+                <tr>
+                    <td><strong>Priority (NP)</strong></td>
+                    <td><span class="badge badge-np">Non-Preemptive</span></td>
+                    <td>{{ hasil.priority_np.avg_tat }}</td>
+                    <td>{{ hasil.priority_np.avg_wt }}</td>
+                    <td>{{ hasil.priority_np.mem_byte }} B</td>
+                </tr>
+                <tr>
+                    <td><strong>SRTF (SJF Preemptive)</strong></td>
+                    <td><span class="badge badge-p">Preemptive</span></td>
+                    <td>{{ hasil.srtf.avg_tat }}</td>
+                    <td>{{ hasil.srtf.avg_wt }}</td>
+                    <td>{{ hasil.srtf.mem_byte }} B</td>
+                </tr>
+                <tr>
+                    <td><strong>Priority (Preemptive)</strong></td>
+                    <td><span class="badge badge-p">Preemptive</span></td>
+                    <td>{{ hasil.priority_p.avg_tat }}</td>
+                    <td>{{ hasil.priority_p.avg_wt }}</td>
+                    <td>{{ hasil.priority_p.mem_byte }} B</td>
+                </tr>
+                <tr>
+                    <td><strong>Round Robin (Q={{ hasil.rr.quantum }})</strong></td>
+                    <td><span class="badge badge-p">Preemptive</span></td>
+                    <td>{{ hasil.rr.avg_tat }}</td>
+                    <td>{{ hasil.rr.avg_wt }}</td>
+                    <td>{{ hasil.rr.mem_byte }} B</td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+    {% endif %}
+</div>
+
+<script>
+    function perbaruiLabelProses() {
+        const rows = document.querySelectorAll('#processTable tbody tr');
+        rows.forEach((row, index) => {
+            row.querySelector('.proc-id').innerHTML = `<strong>P${index + 1}</strong>`;
+        });
+    }
+
+    function tambahBaris() {
+        const tbody = document.querySelector('#processTable tbody');
+        const jumlahBaris = tbody.rows.length + 1;
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+            <td class="proc-id"><strong>P${jumlahBaris}</strong></td>
+            <td><input type="number" name="at" min="0" value="0" required></td>
+            <td><input type="number" name="bt" min="1" value="4" required></td>
+            <td><input type="number" name="priority" min="1" value="2" required></td>
+            <td><button type="button" class="btn btn-danger" onclick="hapusBaris(this)">Hapus</button></td>
+        `;
+        tbody.appendChild(tr);
+    }
+
+    function hapusBaris(btn) {
+        const tbody = document.querySelector('#processTable tbody');
+        if (tbody.rows.length > 1) {
+            btn.closest('tr').remove();
+            perbaruiLabelProses();
+        } else {
+            alert('Minimal harus ada 1 proses untuk disimulasikan.');
+        }
+    }
+</script>
+</body>
+</html>

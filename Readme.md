@@ -26,3 +26,23 @@ ct (Completion Time): Waktu saat proses selesai dieksekusi seluruhnya.
 tat (Turnaround Time): Total waktu sejak proses tiba hingga selesai (CT - AT).
 
 wt (Waiting Time): Total waktu proses menunggu di antrean (TAT - BT).
+
+## Langkah Kerja Pengukuran Memori di Kode
+- Mengaktifkan pelacak memori: tracemalloc.start() menyalakan pencatatan alokasi memori heap Python selama blok pengukuran berlangsung.
+
+- Mengambil titik awal dan mereset puncak: memori_awal, _ membaca penggunaan memori saat ini, lalu tracemalloc.reset_peak() mereset catatan puncak agar lonjakan memori dari proses input sebelumnya tidak ikut terhitung.
+
+- Menjalankan fungsi simulasi di dalam lambda: Setiap algoritma dipanggil lewat fungsi pembungkus lambda bersama salinan daftar proses (daftar_proses.copy()). Salinan dibuat di dalam ukur_memori agar memori yang dipakai untuk membuat salinan list input saat algoritma jalan ikut tercatat.
+
+- Mengambil puncak memori dan menghitung selisih: Setelah simulasi selesai, _, puncak_memori = tracemalloc.get_traced_memory() mengambil nilai puncak tertinggi yang tercapai selama fungsi berjalan. Selisihnya dihitung dengan max(0, puncak_memori - memori_awal) agar hasilnya tidak bernilai negatif.
+
+- Menghentikan pelacak: Blok finally: tracemalloc.stop() memastikan pelacakan memori selalu dimatikan setelah selesai, meskipun terjadi error di tengah jalan.
+
+- Menampilkan hasil: Nilai byte disimpan ke variabel memori_fcfs, memori_sjf, dan memori_rr, lalu dicetak dalam satuan byte dan KiB (memori / 1024).
+
+## Alur Perbandingan Ketiga Algoritma
+Perbandingan FCFS: Menjalankan hitung_fcfs(daftar_proses.copy()) di dalam ukur_memori, lalu mencetak memori_fcfs.
+
+Perbandingan SJF: Menjalankan hitung_sjf(daftar_proses.copy()) di dalam ukur_memori, lalu mencetak memori_sjf.
+
+Perbandingan Round Robin: Menjalankan hitung_rr(daftar_proses.copy(), quantum) di dalam ukur_memori, lalu mencetak memori_rr.
